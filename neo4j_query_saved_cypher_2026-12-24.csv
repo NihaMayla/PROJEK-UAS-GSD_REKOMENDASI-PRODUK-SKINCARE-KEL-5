@@ -1,0 +1,40 @@
+name,description,query,id,parentId,isFolder,isProtected
+QUERY UAS GRAF REKOMENDASI SKINCARE,,,0,,true,false
+1. Jumlah node per label,,"// 1. Jumlah node per label
+MATCH (n) RETURN labels(n)[0] AS label, count(*) AS jumlah ORDER BY label;",1,0,false,false
+2. Jumlah relasi per tipe,,"// 2. Jumlah relasi per tipe
+MATCH ()-[r]->() RETURN type(r) AS relasi, count(*) AS jumlah ORDER BY relasi;",2,0,false,false
+3. Skema graf,,"// 3. Skema graf
+CALL db.schema.visualization();",3,0,false,false
+4. Sebaran jumlah rating per user (harus 4 -> 15000),,"// 4. Sebaran jumlah rating per user (harus 4 -> 15000)
+MATCH (u:User)
+WITH u, COUNT { (u)-[:RATED]->() } AS n
+RETURN n AS jumlah_rating, count(*) AS jumlah_user;",4,0,false,false
+5. Produk tanpa brand atau bahan (harus 0),,"// 5. Produk tanpa brand atau bahan (harus 0)
+MATCH (p:Product)
+WHERE NOT (p)-[:PRODUCED_BY]->() OR NOT (p)-[:CONTAINS]->()
+RETURN count(p) AS produk_bermasalah;",5,0,false,false
+6. User tanpa skin type atau budget (harus 0),,"// 6. User tanpa skin type atau budget (harus 0)
+MATCH (u:User)
+WHERE NOT (u)-[:HAS_SKIN_TYPE]->() OR NOT (u)-[:HAS_BUDGET]->()
+RETURN count(u) AS user_bermasalah;
+",6,0,false,false
+7. Subgraf satu user,,"// 7. Subgraf satu user
+MATCH a = (u:User {userId: 8})-[:RATED]->(p:Product)-[:CONTAINS]->(:Ingredient)
+MATCH b = (p)-[:PRODUCED_BY]->(:Brand)
+MATCH c = (u)-[:HAS_SKIN_TYPE|HAS_BUDGET]->()
+RETURN a, b, c;",7,0,false,false
+8. Subgraf skin type,,"// 8. Subgraf skin type 
+MATCH (u:User)-[:HAS_SKIN_TYPE]->(s:Skin_Type {name: 'Dry'})
+WITH u, s ORDER BY u.userId LIMIT 5
+MATCH a = (u)-[:HAS_SKIN_TYPE]->(s)
+MATCH b = (u)-[:RATED]->(p:Product)-[:CONTAINS]->(:Ingredient)
+MATCH c = (p)-[:PRODUCED_BY]->(:Brand)
+RETURN a, b, c;",8,0,false,false
+9. Subgraf budget level,,"// 9. Subgraf budget level 
+MATCH (u:User)-[:HAS_BUDGET]->(s:Budget_Level {name: 'Low'})
+WITH u, s ORDER BY u.userId LIMIT 5
+MATCH a = (u)-[:HAS_BUDGET]->(s)
+MATCH b = (u)-[:RATED]->(p:Product)-[:CONTAINS]->(:Ingredient)
+MATCH c = (p)-[:PRODUCED_BY]->(:Brand)
+RETURN a, b, c;",9,0,false,false
